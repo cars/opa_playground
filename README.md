@@ -118,6 +118,23 @@ make build-services   # per-service bundles -> dist/<svc>-service.tar.gz
 
 `make test` loads each `bundles/<name>/` dir alongside `policies/` so bundle `data.json` values (e.g., `data.company.org.tenants.allowed`) are visible to tests just as they would be at runtime.
 
+### Writing tests
+
+Two patterns coexist in `policies/**/tests/`:
+
+- **Integration-style** — `with input as { ... }` only; the rule reads live
+  bundle data (`data.company.org.break_glass.allowed_roles`, etc.). Best for
+  asserting end-to-end decisions and regressions tied to real config.
+- **Hermetic** — `with data.<path> as <literal>` overrides just the sub-tree
+  the rule reads. Best for exercising edge configurations (empty lists,
+  stricter issuer allowlists, different severity maps) that aren't
+  represented in bundle data. Use narrow overrides rather than
+  `with data as data.fixtures.X`; the latter triggers OPA's dataflow
+  recursion check across tests.
+
+See `policies/org/environment/prod_guardrails_test.rego` for examples of
+both patterns side by side.
+
 ## Try it
 
 ```bash

@@ -27,3 +27,9 @@ test_pay_invoice_requires_mfa if {
 test_read_order_does_not_require_mfa if {
 	not data.company.domains.commerce.authz.requires_mfa("read_order")
 }
+
+# Hermetic: override just high_severity_actions to confirm the helper is
+# fully data-driven (no hardcoded fallback).
+test_empty_high_severity_reclassifies_pay_invoice if {
+	not data.company.domains.commerce.authz.is_high_severity("pay_invoice") with data.company.domains.commerce.high_severity_actions as []
+}

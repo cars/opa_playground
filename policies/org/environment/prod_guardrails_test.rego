@@ -36,3 +36,27 @@ test_break_glass_user_denied if {
 		"request": {"headers": {"x-break-glass": "true"}},
 	}
 }
+
+# Hermetic tests: override just the sub-tree the rule reads. Keeps tests
+# independent of bundle data and safe from the `with data as data.X`
+# recursion that OPA's dataflow analyzer flags when tests cross-reference.
+
+# allowed_roles = [] → even admin is denied.
+test_locked_down_denies_admin if {
+	data.company.org.environment.prod_guardrails.deny with data.company.org.break_glass.allowed_roles as []
+		with input as {
+			"environment": "prod",
+			"user": {"roles": ["admin", "sre"]},
+			"request": {"headers": {"x-break-glass": "true"}},
+		}
+}
+
+# allowed_roles includes "user" → regular user is permitted.
+test_permissive_allows_user if {
+	not data.company.org.environment.prod_guardrails.deny with data.company.org.break_glass.allowed_roles as ["user", "admin", "sre"]
+		with input as {
+			"environment": "prod",
+			"user": {"roles": ["user"]},
+			"request": {"headers": {"x-break-glass": "true"}},
+		}
+}

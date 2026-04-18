@@ -23,3 +23,15 @@ test_trusted_issuer_unknown if {
 test_trusted_issuer_missing_claims if {
 	not data.company.platform.authn.jwt.trusted_issuer with input as {}
 }
+
+# Hermetic: override just trusted_issuers to explore tighter configurations
+# than the real bundle data.
+test_strict_issuers_rejects_default if {
+	not data.company.platform.authn.jwt.trusted_issuer with data.company.platform.authn.trusted_issuers as ["https://only-me.example.com/"]
+		with input as {"claims": {"iss": "https://auth.example.com/"}}
+}
+
+test_strict_issuers_accepts_configured if {
+	data.company.platform.authn.jwt.trusted_issuer with data.company.platform.authn.trusted_issuers as ["https://only-me.example.com/"]
+		with input as {"claims": {"iss": "https://only-me.example.com/"}}
+}

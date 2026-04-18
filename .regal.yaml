@@ -13,7 +13,10 @@ rules:
   style:
     line-length:
       level: warning
-      max-line-length: 120
+      # Deeply-nested package paths plus `with` overrides in test files push
+      # past 120; 150 is a reasonable ceiling that still catches accidental
+      # long lines in policy code.
+      max-line-length: 150
     prefer-some-in-iteration:
       level: warning
     rule-name-repeats-package:
