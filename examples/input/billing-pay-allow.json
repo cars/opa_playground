@@ -1,0 +1,16 @@
+{
+  "token": "abc",
+  "environment": "prod",
+  "operation": "write",
+  "maintenance_mode": false,
+  "tenant": "tenant-a",
+  "action": "pay_invoice",
+  "user": {
+    "id": "bob",
+    "roles": ["user"],
+    "permissions": ["commerce.write"]
+  },
+  "request": {
+    "headers": {}
+  }
+}

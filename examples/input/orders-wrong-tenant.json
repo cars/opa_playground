@@ -1,0 +1,16 @@
+{
+  "token": "abc",
+  "environment": "prod",
+  "operation": "read",
+  "maintenance_mode": false,
+  "tenant": "tenant-c",
+  "action": "read_order",
+  "user": {
+    "id": "alice",
+    "roles": ["user"],
+    "permissions": ["commerce.read"]
+  },
+  "request": {
+    "headers": {}
+  }
+}

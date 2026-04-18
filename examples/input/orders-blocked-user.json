@@ -1,0 +1,16 @@
+{
+  "token": "abc",
+  "environment": "prod",
+  "operation": "read",
+  "maintenance_mode": false,
+  "tenant": "tenant-a",
+  "action": "read_order",
+  "user": {
+    "id": "suspended-user",
+    "roles": ["user"],
+    "permissions": ["commerce.read"]
+  },
+  "request": {
+    "headers": {}
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "company": {
+    "platform": {
+      "authn": {
+        "trusted_issuers": [
+          "https://auth.example.com/",
+          "https://auth-staging.example.com/",
+          "https://issuer.internal/"
+        ],
+        "jwks": {
+          "https://auth.example.com/":         "https://auth.example.com/.well-known/jwks.json",
+          "https://auth-staging.example.com/": "https://auth-staging.example.com/.well-known/jwks.json",
+          "https://issuer.internal/":          "https://issuer.internal/jwks.json"
+        },
+        "max_token_age_seconds": 3600
+      },
+      "ops": {
+        "maintenance_defaults": {
+          "allow_reads_during_maintenance": true,
+          "allow_writes_break_glass": false
+        },
+        "environments": {
+          "prod":    {"strict": true,  "decision_log_sink": "stdout"},
+          "staging": {"strict": false, "decision_log_sink": "stdout"},
+          "dev":     {"strict": false, "decision_log_sink": "none"}
+        }
+      }
+    }
+  }
+}

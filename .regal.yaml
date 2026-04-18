@@ -1,7 +1,28 @@
 rules:
   idiomatic:
-    use-rego-v1: error
+    use-rego-v1:
+      level: error
+    # The authoring tree is organized by concern, not by package; each bundle
+    # manifest declares the roots that group packages into deployable units.
+    directory-package-mismatch:
+      level: ignore
+    no-defined-entrypoint:
+      level: ignore
+    use-in-operator:
+      level: warning
   style:
     line-length:
       level: warning
       max-line-length: 120
+    prefer-some-in-iteration:
+      level: warning
+    rule-name-repeats-package:
+      level: ignore
+  testing:
+    # Tests live under <pkg>.tests in this sample to keep authoring layout stable.
+    test-outside-test-package:
+      level: ignore
+  imports:
+    # Cross-bundle references are resolved at runtime when OPA loads all bundles.
+    unresolved-reference:
+      level: ignore

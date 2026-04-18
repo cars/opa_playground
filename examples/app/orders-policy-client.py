@@ -10,6 +10,7 @@ payload = {
     "environment": "prod",
     "operation": "read",
     "maintenance_mode": False,
+    "tenant": "tenant-a",
     "action": "read_order",
     "user": {
         "id": "alice",

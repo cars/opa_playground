@@ -1,0 +1,16 @@
+{
+  "token": "abc",
+  "environment": "prod",
+  "operation": "write",
+  "maintenance_mode": true,
+  "tenant": "tenant-a",
+  "action": "create_order",
+  "user": {
+    "id": "alice",
+    "roles": ["user"],
+    "permissions": ["commerce.write"]
+  },
+  "request": {
+    "headers": {}
+  }
+}

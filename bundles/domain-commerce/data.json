@@ -1,0 +1,19 @@
+{
+  "company": {
+    "domains": {
+      "commerce": {
+        "permissions": {
+          "reader_actions": ["read_order", "read_invoice"],
+          "writer_actions": ["create_order", "pay_invoice"]
+        },
+        "actions": {
+          "read_order":   {"severity": "low",  "requires_mfa": false, "category": "order"},
+          "create_order": {"severity": "med",  "requires_mfa": false, "category": "order"},
+          "read_invoice": {"severity": "low",  "requires_mfa": false, "category": "billing"},
+          "pay_invoice":  {"severity": "high", "requires_mfa": true,  "category": "billing"}
+        },
+        "high_severity_actions": ["pay_invoice"]
+      }
+    }
+  }
+}
