@@ -1,0 +1,12 @@
+{
+  "company": {
+    "org": {
+      "blocklists": {
+        "users": ["suspended-user", "former-employee"]
+      },
+      "tenants": {
+        "allowed": ["tenant-a", "tenant-b"]
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+services:
+  bundleserver:
+    url: https://example-bundles.internal
+    response_header_timeout_seconds: 5
+    credentials:
+      bearer:
+        token: REPLACE_ME
+
+bundles:
+  platform-core:
+    service: bundleserver
+    resource: /bundles/platform-core.tar.gz
+    polling:
+      min_delay_seconds: 10
+      max_delay_seconds: 20
+  domain-commerce:
+    service: bundleserver
+    resource: /bundles/domain-commerce.tar.gz
+    polling:
+      min_delay_seconds: 10
+      max_delay_seconds: 20
+  org-guardrails:
+    service: bundleserver
+    resource: /bundles/org-guardrails.tar.gz
+    polling:
+      min_delay_seconds: 10
+      max_delay_seconds: 20
+  orders-service:
+    service: bundleserver
+    resource: /bundles/orders-service.tar.gz
+    polling:
+      min_delay_seconds: 10
+      max_delay_seconds: 20
+  billing-service:
+    service: bundleserver
+    resource: /bundles/billing-service.tar.gz
+    polling:
+      min_delay_seconds: 10
+      max_delay_seconds: 20
+
+status:
+  service: bundleserver
+
+decision_logs:
+  console: true

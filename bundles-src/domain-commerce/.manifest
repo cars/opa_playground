@@ -1,0 +1,4 @@
+{
+  "revision": "domain-commerce-v1",
+  "roots": ["company/domains/commerce"]
+}

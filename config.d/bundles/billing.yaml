@@ -1,0 +1,20 @@
+kind: Bundle
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: billing
+spec:
+  labels:
+    service: billing
+    domain: commerce
+    env: prod
+  requirements:
+    - source: svc-billing
+    - source: platform-authn
+    - source: platform-authz
+    - source: platform-ops
+    - source: domain-commerce
+  distribution:
+    method: objectStorage
+    bucket: policy-bundles
+    key: bundles/billing/bundle.tar.gz
+    region: us-west-2

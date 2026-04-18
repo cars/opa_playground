@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: policy-demo
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-app-config
+  namespace: policy-demo
+data:
+  OPA_URL: "http://127.0.0.1:8181"
+  OPA_DECISION_PATH: "/v1/data/company/services/orders/entrypoints/api/decision"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: policy-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders
+  template:
+    metadata:
+      labels:
+        app: orders
+    spec:
+      containers:
+        - name: orders-app
+          image: ghcr.io/example/orders-service:latest
+          envFrom:
+            - configMapRef:
+                name: orders-app-config
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+        - name: opa
+          image: openpolicyagent/opa:1.3.0
+          args:
+            - "run"
+            - "--server"
+            - "--addr=0.0.0.0:8181"
+            - "--set=services.ocp.url=https://ocp.example.com"
+            - "--set=bundles.orders.service=ocp"
+            - "--set=bundles.orders.resource=bundles/orders/bundle.tar.gz"
+            - "--set=decision_logs.console=true"
+          ports:
+            - containerPort: 8181
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8181
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  namespace: policy-demo
+spec:
+  selector:
+    app: orders
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

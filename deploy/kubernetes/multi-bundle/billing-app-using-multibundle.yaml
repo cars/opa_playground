@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-app-multibundle
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: billing-app-multibundle
+  template:
+    metadata:
+      labels:
+        app: billing-app-multibundle
+    spec:
+      containers:
+        - name: billing-app
+          image: example/billing:latest
+          env:
+            - name: OPA_URL
+              value: http://opa-multi-bundle:8181
+            - name: OPA_DECISION_PATH
+              value: /v1/data/company/services/billing/entrypoints/api/decision
+          ports:
+            - containerPort: 8080

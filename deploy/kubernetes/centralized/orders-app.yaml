@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-central-opa-config
+  namespace: policy-demo-central
+data:
+  OPA_URL: "http://opa-central.policy-demo-central.svc.cluster.local:8181"
+  OPA_DECISION_PATH: "/v1/data/company/services/orders/entrypoints/api/decision"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: policy-demo-central
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders
+  template:
+    metadata:
+      labels:
+        app: orders
+    spec:
+      serviceAccountName: orders-sa
+      containers:
+        - name: orders-app
+          image: ghcr.io/example/orders-service:latest
+          envFrom:
+            - configMapRef:
+                name: orders-central-opa-config
+          ports:
+            - containerPort: 8080

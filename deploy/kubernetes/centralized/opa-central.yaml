@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: policy-demo-central
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opa-central
+  namespace: policy-demo-central
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: opa-central
+  template:
+    metadata:
+      labels:
+        app: opa-central
+    spec:
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:1.3.0
+          args:
+            - "run"
+            - "--server"
+            - "--addr=0.0.0.0:8181"
+            - "--set=services.ocp.url=https://ocp.example.com"
+            - "--set=bundles.orders.service=ocp"
+            - "--set=bundles.orders.resource=bundles/orders/bundle.tar.gz"
+            - "--set=bundles.billing.service=ocp"
+            - "--set=bundles.billing.resource=bundles/billing/bundle.tar.gz"
+            - "--set=decision_logs.console=true"
+          ports:
+            - containerPort: 8181
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8181
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opa-central
+  namespace: policy-demo-central
+spec:
+  selector:
+    app: opa-central
+  ports:
+    - name: http
+      port: 8181
+      targetPort: 8181

@@ -1,0 +1,4 @@
+{
+  "revision": "org-guardrails-v1",
+  "roots": ["company/org"]
+}

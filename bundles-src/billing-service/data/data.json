@@ -1,0 +1,12 @@
+{
+  "company": {
+    "services": {
+      "billing": {
+        "roles": {
+          "admin": ["read_invoice", "pay_invoice"],
+          "user": ["read_invoice"]
+        }
+      }
+    }
+  }
+}

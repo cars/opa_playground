@@ -1,0 +1,7 @@
+rules:
+  idiomatic:
+    use-rego-v1: error
+  style:
+    line-length:
+      level: warning
+      max-line-length: 120

@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: billing-central-opa-config
+  namespace: policy-demo-central
+data:
+  OPA_URL: "http://opa-central.policy-demo-central.svc.cluster.local:8181"
+  OPA_DECISION_PATH: "/v1/data/company/services/billing/entrypoints/api/decision"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing
+  namespace: policy-demo-central
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: billing
+  template:
+    metadata:
+      labels:
+        app: billing
+    spec:
+      serviceAccountName: billing-sa
+      containers:
+        - name: billing-app
+          image: ghcr.io/example/billing-service:latest
+          envFrom:
+            - configMapRef:
+                name: billing-central-opa-config
+          ports:
+            - containerPort: 8080

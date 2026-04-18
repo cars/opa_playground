@@ -1,0 +1,12 @@
+{
+  "company": {
+    "services": {
+      "orders": {
+        "roles": {
+          "admin": ["read_order", "create_order"],
+          "user": ["read_order"]
+        }
+      }
+    }
+  }
+}

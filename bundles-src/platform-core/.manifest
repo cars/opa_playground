@@ -1,0 +1,4 @@
+{
+  "revision": "platform-core-v1",
+  "roots": ["company/platform"]
+}

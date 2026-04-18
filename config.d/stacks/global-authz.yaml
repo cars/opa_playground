@@ -1,0 +1,10 @@
+kind: Stack
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: global-authz
+spec:
+  selector:
+    matchLabels:
+      env: prod
+  requirements:
+    - source: org-blocklists

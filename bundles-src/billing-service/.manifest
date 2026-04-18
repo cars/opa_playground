@@ -1,0 +1,4 @@
+{
+  "revision": "billing-service-v1",
+  "roots": ["company/services/billing"]
+}

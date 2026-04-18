@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opa-multi-bundle-config
+data:
+  opa-config.yaml: |
+    services:
+      bundleserver:
+        url: https://example-bundles.internal
+        response_header_timeout_seconds: 5
+        credentials:
+          bearer:
+            token: REPLACE_ME
+
+    bundles:
+      platform-core:
+        service: bundleserver
+        resource: /bundles/platform-core.tar.gz
+        polling:
+          min_delay_seconds: 10
+          max_delay_seconds: 20
+      domain-commerce:
+        service: bundleserver
+        resource: /bundles/domain-commerce.tar.gz
+        polling:
+          min_delay_seconds: 10
+          max_delay_seconds: 20
+      org-guardrails:
+        service: bundleserver
+        resource: /bundles/org-guardrails.tar.gz
+        polling:
+          min_delay_seconds: 10
+          max_delay_seconds: 20
+      orders-service:
+        service: bundleserver
+        resource: /bundles/orders-service.tar.gz
+        polling:
+          min_delay_seconds: 10
+          max_delay_seconds: 20
+      billing-service:
+        service: bundleserver
+        resource: /bundles/billing-service.tar.gz
+        polling:
+          min_delay_seconds: 10
+          max_delay_seconds: 20
+
+    status:
+      service: bundleserver
+
+    decision_logs:
+      console: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opa-multi-bundle
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opa-multi-bundle
+  template:
+    metadata:
+      labels:
+        app: opa-multi-bundle
+    spec:
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:latest
+          args:
+            - "run"
+            - "--server"
+            - "--config-file=/config/opa-config.yaml"
+          ports:
+            - containerPort: 8181
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health?bundles=true
+              port: 8181
+          livenessProbe:
+            httpGet:
+              path: /health?bundles=true
+              port: 8181
+      volumes:
+        - name: config
+          configMap:
+            name: opa-multi-bundle-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opa-multi-bundle
+spec:
+  selector:
+    app: opa-multi-bundle
+  ports:
+    - name: http
+      port: 8181
+      targetPort: 8181
