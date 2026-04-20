@@ -140,6 +140,8 @@ data.company.services.billing.entrypoints.api.decision
 
 ## Local development
 
+Authoring-loop targets (no OCP tooling required — just `opa` + `regal`):
+
 ```bash
 make test          # opa test across every Source dir
 make fmt           # opa fmt -w policies
@@ -150,6 +152,37 @@ make build-local   # smoke bundle -> dist/local-smoke.tar.gz (NOT the OCP build)
 `make test` passes each Source directory as its own positional arg to `opa test`
 so each `data.json` loads at the bundle-data root — matching what OCP produces
 when it composes a Bundle from its requirements.
+
+## Building with OCP
+
+Real bundles are built by the **OPA Control Plane** via its CLI, `opactl`.
+The Makefile wraps the common commands:
+
+```bash
+make validate   # opactl validate config.d/          — CR schema check
+make bundles    # opactl build -o dist/bundles/      — local-CI bundle build
+make plan       # opactl plan --server $OCP_SERVER   — dry run against remote
+make apply      # opactl apply --server $OCP_SERVER  — push CRs to OCP
+```
+
+`make bundles` is the CI-friendly target — it composes every `Bundle` CR
+locally and drops one tarball per Bundle under `dist/bundles/`, failing fast
+if the CR graph is inconsistent (missing Source, conflicting roots, etc.).
+
+`make apply` pushes the declarative state in `config.d/` to a running OCP
+instance. Point at the right server via env var:
+
+```bash
+make apply OCP_SERVER=https://ocp.prod.example.com
+```
+
+OCP then composes each Bundle and publishes to the `distribution` target
+declared in the Bundle CR. Downstream OPAs pull from there.
+
+> **Version caveat.** Exact `opactl` subcommands and flags have evolved
+> across OCP releases. Run `opactl <cmd> --help` against your installed
+> version and adjust the Makefile if any of `build` / `validate` / `plan` /
+> `apply` differ.
 
 ### Writing tests
 
