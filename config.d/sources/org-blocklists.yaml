@@ -1,0 +1,9 @@
+kind: Source
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: org-blocklists
+spec:
+  path: policies/org/blocklists
+  type: filesystem
+  owners:
+    - team: security

@@ -1,0 +1,17 @@
+{
+  "company": {
+    "platform": {
+      "ops": {
+        "maintenance_defaults": {
+          "allow_reads_during_maintenance": true,
+          "allow_writes_break_glass": false
+        },
+        "environments": {
+          "prod":    {"strict": true,  "decision_log_sink": "stdout"},
+          "staging": {"strict": false, "decision_log_sink": "stdout"},
+          "dev":     {"strict": false, "decision_log_sink": "none"}
+        }
+      }
+    }
+  }
+}

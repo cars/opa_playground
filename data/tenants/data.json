@@ -1,20 +1,12 @@
 {
   "company": {
     "org": {
-      "blocklists": {
-        "users": ["suspended-user", "former-employee"],
-        "services": ["billing-legacy"]
-      },
       "tenants": {
         "allowed": ["tenant-a", "tenant-b"],
         "metadata": {
           "tenant-a": {"tier": "enterprise", "env": "prod", "region": "us-west-2"},
           "tenant-b": {"tier": "standard",   "env": "prod", "region": "us-east-1"}
         }
-      },
-      "break_glass": {
-        "allowed_roles": ["admin", "sre"],
-        "audit_channel": "security-incidents"
       }
     }
   }

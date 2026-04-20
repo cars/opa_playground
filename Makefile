@@ -1,11 +1,23 @@
-.PHONY: test fmt lint tree build build-services clean package
+.PHONY: test fmt lint tree build-local clean
 
-BUNDLE_DIRS := bundles/platform-core bundles/domain-commerce bundles/org-guardrails bundles/orders-service bundles/billing-service
-SERVICES    := orders billing
-DIST        := dist
+# In OCP, bundles are built server-side from Source CRs in config.d/sources/.
+# Locally we treat each Source dir as a separate positional arg to opa test
+# so its data.json loads at the bundle data root (matching what OCP produces).
+SOURCES := \
+  policies/services/orders \
+  policies/services/billing \
+  policies/platform/authn \
+  policies/platform/authz \
+  policies/platform/ops \
+  policies/domains/commerce \
+  policies/org/blocklists \
+  policies/org/environment \
+  data/tenants \
+  data/blocklists \
+  data/break-glass
 
 test:
-	opa test policies $(BUNDLE_DIRS) -v
+	opa test $(SOURCES) -v
 
 fmt:
 	opa fmt -w policies
@@ -13,30 +25,17 @@ fmt:
 lint:
 	regal lint policies
 
-# Monolithic build: one bundle containing all policies + merged data.
-# Suitable for the centralized OPA deployment pattern.
-build: $(DIST)
-	opa build --ignore='*_test.rego' policies $(BUNDLE_DIRS) -o $(DIST)/all-policies.tar.gz
+# Local smoke build — produces one monolithic tarball for quick `opa eval`
+# or `opa run -s` experimentation. Production bundles are built by OCP
+# from the Bundle/Stack CRs in config.d/.
+build-local: dist
+	opa build --ignore='*_test.rego' $(SOURCES) -o dist/local-smoke.tar.gz
 
-# Per-service builds via partial evaluation: each bundle inlines only the
-# policies reachable from its entrypoint. Suitable for the sidecar pattern.
-build-services: $(DIST)
-	@for svc in $(SERVICES); do \
-		echo "building $$svc-service..."; \
-		opa build --ignore='*_test.rego' -O 1 \
-			-e company/services/$$svc/entrypoints/api/decision \
-			policies $(BUNDLE_DIRS) \
-			-o $(DIST)/$$svc-service.tar.gz; \
-	done
-
-$(DIST):
-	mkdir -p $(DIST)
+dist:
+	mkdir -p dist
 
 clean:
-	rm -rf $(DIST)
+	rm -rf dist
 
 tree:
 	find . -not -path './.git*' -not -path './dist*' | sort
-
-package:
-	tar -czf opa-microservices-sample.tar.gz --exclude='./.git' --exclude='./dist' .

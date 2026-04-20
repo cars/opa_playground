@@ -1,4 +1,0 @@
-{
-  "revision": "orders-service-v1",
-  "roots": ["company/services/orders"]
-}

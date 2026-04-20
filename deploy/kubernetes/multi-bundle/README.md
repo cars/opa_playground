@@ -1,53 +1,66 @@
-# True multi-bundle OPA example with roots
+# Multi-bundle OPA with explicit roots
 
-This example shows **independent bundles** loaded into a single OPA instance.
+This example shows **independent bundles** loaded into a single OPA instance,
+each owning a non-overlapping slice of the `data` namespace.
 
-Each bundle owns a non-overlapping root:
+## How bundles are produced
 
-- `platform-core` → `company/platform`
-- `domain-commerce` → `company/domains/commerce`
-- `org-guardrails` → `company/org`
-- `orders-service` → `company/services/orders`
-- `billing-service` → `company/services/billing`
+In this repo, bundles are built by **OCP**, not by a local `opa build` step.
+Each Bundle CR in `config.d/bundles/*.yaml` declares:
 
-OPA loads all of them using one configuration file under `services` and `bundles`.
+- the `Source`s it needs (via `spec.requirements`)
+- the root(s) it should own — derived by OCP from the package paths of the
+  `.rego` files and the top-level keys of the `data.json` files in its
+  composed source set
+- where OCP should publish the compiled tarball (via `spec.distribution`)
 
-## Why roots matter
+Stacks layer on top: `global-authz` and `production-guardrails` add
+`org-blocklists` + `data-blocklists` and `org-env-guardrails` +
+`data-break-glass` to every Bundle labeled `env: prod`.
 
-When OPA loads policy and data from multiple sources, each bundle should declare `.manifest.roots` so it only owns a subset of the `data` namespace. Policy packages and data documents in that bundle must stay under those roots.
+So the Bundle → root mapping for this sample is:
 
-In this repo, policy *source* lives in `policies/` (organized by concern) and bundle *definitions* — manifest + per-bundle data — live in `bundles/`. A build step merges the two. See the top-level `README.md` section "Authoring vs packaging" for the full picture.
+- `platform-core` → `company.platform` (composed from `platform-authn`,
+  `platform-authz`, `platform-ops` Sources if built as a standalone Bundle)
+- `domain-commerce` → `company.domains.commerce`
+- `org-guardrails` → `company.org` (blocklists + environment + the three
+  `data-*` Sources; the existing sample composes these via Stacks rather
+  than a single Bundle)
+- `orders` → `company.services.orders` plus required platform/domain/data
+  roots
+- `billing` → `company.services.billing` plus required platform/domain/data
+  roots
 
 ## Example decision paths
 
 - `data.company.services.orders.entrypoints.api.decision`
 - `data.company.services.billing.entrypoints.api.decision`
 
-## Building bundles
-
-From the repo root, use the provided Makefile targets:
-
-```bash
-# Monolithic: a single bundle containing every policy + merged data.
-# Suitable for the centralized deployment pattern.
-make build           # -> dist/all-policies.tar.gz
-
-# Per-service, partial-eval-optimized bundles (one per service entrypoint).
-# Each bundle inlines only the policies reachable from its entrypoint.
-# Suitable for the sidecar deployment pattern.
-make build-services  # -> dist/orders-service.tar.gz, dist/billing-service.tar.gz
-```
-
-The per-service build uses `opa build -O 1 -e <entrypoint>` so each tarball is self-contained and can be served to a single OPA sidecar without the others.
-
-> **Note on the "true multi-bundle" ideal.** Shipping each `bundles/<name>` as a standalone tarball (`opa build -b bundles/<name>`) does not work with this repo's cross-bundle imports: `opa build` type-checks function references and fails when callees live in another bundle's source tree. In production you either (a) ship one monolithic bundle per OPA, (b) use partial evaluation per entrypoint as shown above, or (c) split shared helpers into bundles whose callers do *not* reference them by name (e.g., pure data bundles). The per-bundle `.manifest` files in `bundles/` still document the intended root ownership for operators reading them.
-
 ## Run locally
+
+Each OPA instance pulls its Bundles from the distribution target declared on
+the corresponding Bundle CR. For local experimentation:
 
 ```bash
 opa run -s --config-file deploy/kubernetes/multi-bundle/opa-config.yaml
 ```
 
+Point `opa-config.yaml` at whatever the OCP deployment in your environment
+serves, or at local file URLs for testing.
+
+## Why roots matter
+
+When OPA loads policy and data from multiple Bundles simultaneously, each
+Bundle must own a non-overlapping slice of `data`. OCP derives the roots
+from the packages and top-level data keys in the Bundle's composed Sources
+— you do not hand-write `.manifest` files in the authoring tree. The
+`company.services.*` / `company.platform.*` / `company.domains.*` /
+`company.org.*` namespace convention is what keeps roots non-overlapping.
+
 ## Notes
 
-This is the "true multi-bundle" pattern, but central bundle aggregation is usually simpler. With multiple independent bundles there is no guaranteed load order, and conflicting roots across bundles can put OPA into an error state. Use status and health checks in production.
+Multi-bundle is the "true" pattern but central bundle aggregation is usually
+simpler to operate. With multiple independent Bundles there is no guaranteed
+load order, and conflicting roots across Bundles will put OPA into an error
+state. Rely on OCP's status reporting and OPA's `/health` endpoint in
+production.

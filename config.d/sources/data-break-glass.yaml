@@ -1,0 +1,11 @@
+kind: Source
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: data-break-glass
+spec:
+  path: data/break-glass
+  type: filesystem
+  # Cross-cutting data: read by org-env-guardrails. Owned by SRE; updates
+  # track on-call rotation / incident-response role changes.
+  owners:
+    - team: sre

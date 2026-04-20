@@ -1,0 +1,10 @@
+{
+  "company": {
+    "org": {
+      "blocklists": {
+        "users":    ["suspended-user", "former-employee"],
+        "services": ["billing-legacy"]
+      }
+    }
+  }
+}

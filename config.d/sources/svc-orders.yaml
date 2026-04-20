@@ -1,0 +1,9 @@
+kind: Source
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: svc-orders
+spec:
+  path: policies/services/orders
+  type: filesystem
+  owners:
+    - team: orders

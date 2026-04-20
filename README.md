@@ -2,27 +2,41 @@
 
 This sample repo shows one way to organize policies for multiple microservices using:
 
-- per-service bundles
+- per-service bundles, composed server-side by the **OPA Control Plane** (OCP)
 - shared platform and domain policy
-- org-wide stack policies
+- org-wide Stack policies
 - service-owned entrypoints that compose shared decisions
 - Kubernetes deployment examples for sidecar, centralized, and multi-bundle OPA patterns
 
-## Authoring vs packaging
+## How bundles get built
 
-Two directories, two purposes — the split is the core structural idea of this repo:
+In this repo, bundles are **not** built locally. OCP reads the declarative CRs
+in `config.d/` (Source / Bundle / Stack) and composes bundle tarballs server-side,
+then distributes them via the `distribution` target declared on each Bundle
+(object storage, typically). See `config.d/README.md` for the CR relationships.
 
-- **`policies/`** — the **authoring tree**. One place where every `.rego` file lives, organized by *concern*:
-  - `services/<name>/api/` — service-owned entrypoints and local rules
-  - `platform/authn/`, `platform/authz/`, `platform/ops/` — shared helpers
-  - `domains/<name>/authz/` — reusable domain rules
-  - `org/blocklists/`, `org/environment/` — org-wide guardrails
-  - `services/<name>/tests/` — tests colocated with the service they cover
-- **`bundles/`** — the **packaging definitions**. One directory per deployable bundle, each containing only:
-  - `.manifest` — the bundle's revision and the `roots` of the `data` namespace it owns
-  - `data.json` — bundle-scoped data (blocklists, permission maps, allowed tenants, etc.)
+Local `make` targets exist only for authoring feedback (`test`, `fmt`, `lint`)
+and a `build-local` smoke bundle for quick `opa eval` experimentation.
 
-Bundles contain **no `.rego`**. The build step (`make build` / `make build-services`) combines `policies/` with each `bundles/<name>/` to produce shippable tarballs in `dist/`.
+## Authoring layout: colocated vs external data
+
+Every `.rego` file lives in `policies/`, organized by concern. `data.json` files
+sit in one of two places depending on who owns the data and how often it changes:
+
+- **Colocated** — `data.json` next to the `.rego` that reads it, when exactly
+  one policy module consumes it:
+  - `policies/services/<name>/data.json` — per-service role → action maps
+  - `policies/platform/authn/data.json` — trusted issuers, JWKS URIs
+  - `policies/platform/ops/data.json` — maintenance defaults, env metadata
+  - `policies/domains/commerce/data.json` — action severity, MFA requirements
+- **External** — `data/<category>/data.json`, when the data is cross-cutting
+  or owned by a different team / update cadence than the policy that reads it:
+  - `data/tenants/data.json` — tenant allowlist (tenancy team)
+  - `data/blocklists/data.json` — user / service blocklists (security team)
+  - `data/break-glass/data.json` — break-glass role allowlist (SRE team)
+
+Rule of thumb: if exactly one module reads a subtree, colocate. If multiple
+modules read it — or a different team owns its update cadence — make it external.
 
 ## Decision flow
 
@@ -42,36 +56,36 @@ flowchart TD
     L -->|no| DD[default deny]
 ```
 
-The final decision is always `{"allow": bool, "reason": string}`. Deny reasons name the layer that rejected the request, which makes decision logs self-documenting.
+The final decision is always `{"allow": bool, "reason": string}`. Deny reasons
+name the layer that rejected the request, which makes decision logs self-documenting.
 
 ## Repository layout
 
 ```text
-policies/                   # authoring tree (by concern)
+policies/                   # authoring tree — .rego + colocated data.json
   services/
-    orders/api/
-    orders/tests/
-    billing/api/
-    billing/tests/
+    orders/                 # svc-orders Source: api/, tests/, data.json
+    billing/                # svc-billing Source: api/, tests/, data.json
   platform/
-    authn/
-    authz/
-    ops/
-  domains/commerce/authz/
+    authn/                  # platform-authn Source: *.rego + data.json
+    authz/                  # platform-authz Source: *.rego (no data)
+    ops/                    # platform-ops Source: *.rego + data.json
+  domains/
+    commerce/               # domain-commerce Source: authz/, data.json
   org/
-    blocklists/
-    environment/
+    blocklists/             # org-blocklists Source: *.rego
+    environment/            # org-env-guardrails Source: *.rego
 
-bundles/                    # packaging definitions (one dir per bundle)
-  platform-core/            # .manifest + data.json
-  domain-commerce/
-  org-guardrails/
-  orders-service/
-  billing-service/
+data/                       # cross-cutting data Sources (no .rego)
+  tenants/                  # data-tenants Source
+  blocklists/               # data-blocklists Source
+  break-glass/              # data-break-glass Source
 
 config.d/
-  bundles/                  # policy-distribution metadata (Bundle CRs)
-  stacks/                   # org-wide Stack CRs
+  sources/                  # Source CRs — each maps a name to a path + owner
+  bundles/                  # Bundle CRs — compose Sources into deployables
+  stacks/                   # Stack CRs — apply cross-cutting Sources to
+                            # any Bundle matching a label selector
 
 examples/
   input/                    # JSON inputs for eval/curl
@@ -83,14 +97,32 @@ deploy/kubernetes/
   multi-bundle/
 ```
 
+## Source / Bundle / Stack relationships
+
+| Source | Path | Consumed by |
+|---|---|---|
+| `svc-orders` | `policies/services/orders` | Bundle `orders` |
+| `svc-billing` | `policies/services/billing` | Bundle `billing` |
+| `platform-authn` | `policies/platform/authn` | every service Bundle |
+| `platform-authz` | `policies/platform/authz` | every service Bundle |
+| `platform-ops` | `policies/platform/ops` | every service Bundle |
+| `domain-commerce` | `policies/domains/commerce` | every commerce Bundle |
+| `data-tenants` | `data/tenants` | every service Bundle |
+| `org-blocklists` | `policies/org/blocklists` | Stack `global-authz` |
+| `org-env-guardrails` | `policies/org/environment` | Stack `production-guardrails` |
+| `data-blocklists` | `data/blocklists` | Stack `global-authz` |
+| `data-break-glass` | `data/break-glass` | Stack `production-guardrails` |
+
+Stacks attach to Bundles by label selector, so the org-wide Sources apply to
+every Bundle with `labels.env: prod` without having to list them in each
+Bundle's requirements.
+
 ## Package conventions
 
 - `company.services.*` for service-owned policy
 - `company.domains.*` for reusable domain rules
 - `company.platform.*` for shared authn/authz/ops helpers
 - `company.org.*` for organization-wide controls
-
-Each bundle's `.manifest` declares the root it owns, so packages stay in exactly one bundle at runtime.
 
 ## Example query paths
 
@@ -109,26 +141,28 @@ data.company.services.billing.entrypoints.api.decision
 ## Local development
 
 ```bash
-make test    # opa test policies + each bundle dir
-make fmt     # opa fmt -w policies
-make lint    # regal lint policies
-make build   # monolithic bundle -> dist/all-policies.tar.gz
-make build-services   # per-service bundles -> dist/<svc>-service.tar.gz
+make test          # opa test across every Source dir
+make fmt           # opa fmt -w policies
+make lint          # regal lint policies
+make build-local   # smoke bundle -> dist/local-smoke.tar.gz (NOT the OCP build)
 ```
 
-`make test` loads each `bundles/<name>/` dir alongside `policies/` so bundle `data.json` values (e.g., `data.company.org.tenants.allowed`) are visible to tests just as they would be at runtime.
+`make test` passes each Source directory as its own positional arg to `opa test`
+so each `data.json` loads at the bundle-data root — matching what OCP produces
+when it composes a Bundle from its requirements.
 
 ### Writing tests
 
 Two patterns coexist in `policies/**/tests/`:
 
 - **Integration-style** — `with input as { ... }` only; the rule reads live
-  bundle data (`data.company.org.break_glass.allowed_roles`, etc.). Best for
-  asserting end-to-end decisions and regressions tied to real config.
+  data from the loaded Sources (`data.company.org.break_glass.allowed_roles`,
+  etc.). Best for asserting end-to-end decisions and regressions tied to
+  real config.
 - **Hermetic** — `with data.<path> as <literal>` overrides just the sub-tree
   the rule reads. Best for exercising edge configurations (empty lists,
   stricter issuer allowlists, different severity maps) that aren't
-  represented in bundle data. Use narrow overrides rather than
+  represented in real data. Use narrow overrides rather than
   `with data as data.fixtures.X`; the latter triggers OPA's dataflow
   recursion check across tests.
 
@@ -138,8 +172,8 @@ both patterns side by side.
 ## Try it
 
 ```bash
-make build
-opa eval -b dist/all-policies.tar.gz \
+make build-local
+opa eval -b dist/local-smoke.tar.gz \
   --input examples/input/orders-allow.json \
   "data.company.services.orders.entrypoints.api.decision"
 ```
@@ -153,42 +187,26 @@ each paired with its expected decision.
 
 ## Kubernetes examples
 
+These examples assume OCP has published the composed Bundle tarballs to the
+`distribution` target declared on each Bundle CR. The K8s manifests configure
+OPA instances to pull from that target.
+
 ### 1. Sidecar OPA per service
 
-See `deploy/kubernetes/sidecar/`.
-
-Pattern:
-- each microservice pod runs its own OPA sidecar
-- OPA serves the bundle for that service only (produced by `make build-services`)
-- the app queries `http://localhost:8181/v1/data/...`
-
-Best when:
-- you want strong service isolation
-- each service has a distinct policy bundle
-- you want simple local network access from app to OPA
+See `deploy/kubernetes/sidecar/`. Each microservice pod runs its own OPA
+sidecar that pulls the Bundle for that service only; the app queries
+`http://localhost:8181/v1/data/...`.
 
 ### 2. Centralized OPA deployment
 
-See `deploy/kubernetes/centralized/`.
-
-Pattern:
-- one OPA Deployment serves multiple services (loads `all-policies.tar.gz` or equivalent)
-- services call the shared OPA Service over cluster networking
-- different entrypoints are queried per service
-
-Best when:
-- you want fewer OPA instances
-- you can tolerate shared-policy runtime scaling
-- policy query latency over the network is acceptable
+See `deploy/kubernetes/centralized/`. One OPA Deployment loads every Bundle
+(or a combined superset) and serves multiple services over cluster networking.
 
 ### 3. Multi-bundle OPA with explicit roots
 
-See `deploy/kubernetes/multi-bundle/` for the full discussion. One OPA instance loads several independent bundles, each owning a non-overlapping root declared in `.manifest`.
-
-Best when:
-- you truly need independent bundle lifecycles
-- platform, org, and service policy are published separately
-- you are willing to manage bundle root boundaries and status monitoring
+See `deploy/kubernetes/multi-bundle/`. One OPA instance loads several
+independent Bundles. Bundle roots come from OCP's composition of each Bundle's
+Sources — each Bundle owns a non-overlapping slice of the `data` namespace.
 
 ## Notes
 

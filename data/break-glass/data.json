@@ -1,0 +1,10 @@
+{
+  "company": {
+    "org": {
+      "break_glass": {
+        "allowed_roles": ["admin", "sre"],
+        "audit_channel": "security-incidents"
+      }
+    }
+  }
+}

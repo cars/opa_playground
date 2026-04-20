@@ -1,0 +1,9 @@
+kind: Source
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: platform-authz
+spec:
+  path: policies/platform/authz
+  type: filesystem
+  owners:
+    - team: platform

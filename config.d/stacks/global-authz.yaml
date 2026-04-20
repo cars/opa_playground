@@ -8,3 +8,4 @@ spec:
       env: prod
   requirements:
     - source: org-blocklists
+    - source: data-blocklists

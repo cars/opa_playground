@@ -1,0 +1,9 @@
+kind: Source
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: platform-authn
+spec:
+  path: policies/platform/authn
+  type: filesystem
+  owners:
+    - team: platform

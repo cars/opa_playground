@@ -13,6 +13,7 @@ spec:
     - source: platform-authz
     - source: platform-ops
     - source: domain-commerce
+    - source: data-tenants
   distribution:
     method: objectStorage
     bucket: policy-bundles

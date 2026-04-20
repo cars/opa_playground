@@ -1,0 +1,9 @@
+kind: Source
+apiVersion: policy.openpolicyagent.org/v1
+metadata:
+  name: org-env-guardrails
+spec:
+  path: policies/org/environment
+  type: filesystem
+  owners:
+    - team: security

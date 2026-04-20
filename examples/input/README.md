@@ -19,19 +19,24 @@ the top-level README).
 
 ## Running them
 
-From the repo root, after `make build`:
+From the repo root, after `make build-local`:
 
 ```bash
-opa eval -b dist/all-policies.tar.gz \
+opa eval -b dist/local-smoke.tar.gz \
   --input examples/input/orders-allow.json \
   "data.company.services.orders.entrypoints.api.decision"
 ```
 
-Or against the source tree directly (no build step):
+Or against the source tree directly (no build step) — pass each Source dir
+as its own positional arg so each `data.json` loads at the bundle-data root:
 
 ```bash
 opa eval \
-  policies bundles/platform-core bundles/domain-commerce bundles/org-guardrails bundles/orders-service bundles/billing-service \
+  policies/services/orders policies/services/billing \
+  policies/platform/authn policies/platform/authz policies/platform/ops \
+  policies/domains/commerce \
+  policies/org/blocklists policies/org/environment \
+  data/tenants data/blocklists data/break-glass \
   --input examples/input/orders-blocked-user.json \
   "data.company.services.orders.entrypoints.api.decision"
 ```
@@ -51,7 +56,7 @@ for f in examples/input/*.json; do
     billing-*) path="data.company.services.billing.entrypoints.api.decision" ;;
   esac
   printf "%-40s " "$name"
-  opa eval -b dist/all-policies.tar.gz --input "$f" "$path" \
+  opa eval -b dist/local-smoke.tar.gz --input "$f" "$path" \
     --format=pretty 2>/dev/null | head -3 | tail -2 | tr -d '\n'
   echo
 done
