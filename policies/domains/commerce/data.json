@@ -3,7 +3,7 @@
     "domains": {
       "commerce": {
         "permissions": {
-          "reader_actions": ["read_order", "read_invoice"],
+          "reader_actions": ["read_order", "read_invoice", "read_customer"],
           "writer_actions": ["create_order", "pay_invoice"]
         },
         "actions": {

@@ -7,7 +7,7 @@ import data.company.platform.ops.maintenance
 import data.company.services.orders.local
 import rego.v1
 
-default decision := {"allow": false, "reason": "default deny"}
+# default decision := {"allow": false, "reason": "default deny"}
 
 decision := helpers.deny_decision("blocked principal") if {
 	principals.deny

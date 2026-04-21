@@ -1,0 +1,24 @@
+{
+  "identities": [
+    {
+      "name": "admin_user",
+      "credentials": [
+        {
+          "accessKey": "alphabet",
+          "secretKey": "alphabet"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    },
+    {
+      "name": "readonly_user",
+      "credentials": [
+        {
+          "accessKey": "readonly_key",
+          "secretKey": "readonly_secret"
+        }
+      ],
+      "actions": ["Read", "List"]
+    }
+  ]
+}

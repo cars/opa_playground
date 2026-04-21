@@ -1,9 +1,0 @@
-kind: Source
-apiVersion: policy.openpolicyagent.org/v1
-metadata:
-  name: platform-ops
-spec:
-  path: policies/platform/ops
-  type: filesystem
-  owners:
-    - team: platform

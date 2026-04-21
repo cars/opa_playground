@@ -1,0 +1,118 @@
+stacks: 
+  production-guardrails:
+    selector:
+      env: [ prod ]
+    requirements:
+      - source: data-break-glass    
+      #- source: org-env-guardrails
+  global-authz:
+    selector:
+      env: [ prod ]
+    requirements:
+      #- source: org-blocklists
+      - source: data-blocklists
+
+  production:
+    selector:
+      env: [ prod2 ]
+    requirements:
+      - source: org-env-guardrails
+      - source: org-blocklists      
+      - source: data-break-glass
+      - source: data-blocklists
+bundles:
+  billing: 
+    labels:
+      service: billing
+      domain: commerce
+      #env: prod
+    requirements:
+      - source: svc-billing
+      - source: platform-authn
+      - source: platform-authz
+      - source: platform-ops
+      - source: domain-commerce
+      - source: data-tenants
+      # - source: org-env-guardrails
+      # - source: org-blocklists      
+    object_storage:
+      aws: 
+        url: http://localhost:8333
+        bucket: policy-bundles
+        key: bundles/billing/bundle.tar.gz
+        region: us-east-1
+        credentials: s3-credentials
+  orders: 
+    labels:
+      service: orders
+      domain: commerce
+      env: prod
+    requirements:
+      - source: svc-orders
+      # - source: platform-authn
+      # - source: platform-authz
+      # - source: platform-ops
+      - source: domain-commerce
+      - source: data-tenants
+    object_storage:
+      aws: 
+        url: http://localhost:8333
+        bucket: policy-bundles
+        key: bundles/orders/bundle.tar.gz
+        region: us-east-1
+        credentials: s3-credentials
+sources:
+  data-blocklists:
+    directory: data/blocklists
+    owners:
+      - team: security
+  org-blocklists:
+    directory: policies/org/blocklists
+    owners:
+      - team: security      
+  data-break-glass:
+    directory: data/break-glass
+    # Cross-cutting data: read by org-env-guardrails. Owned by SRE; updates
+    # track on-call rotation / incident-response role changes.
+    owners:
+      - team: sre
+  org-env-guardrails:
+    directory: policies/org/environment
+    owners:
+    - team: security      
+  data-tenants:
+    directory: data/tenants
+    # Cross-cutting data: read by service `local.allow` rules to gate requests
+    # by tenant. Owned by the tenancy team; update cadence is independent of
+    # policy code (onboarding/offboarding tenants).
+    owners:
+      - team: tenancy
+  domain-commerce:
+    directory: policies/domains/commerce
+    owners:
+      - team: commerce-platform
+  platform-authn:
+    directory: policies/platform/authn
+    owners:
+      - team: platform
+  platform-authz:
+    directory: policies/platform/authz
+    owners:
+      - team: platform
+  platform-ops:
+    directory: policies/platform/ops
+    owners:
+      - team: platform
+  svc-billing:
+    directory: /policies/services/billing
+    owners:
+      - team: billing
+  svc-orders:
+    directory: policies/services/orders/api
+    owners:
+      - team: orders
+secrets: 
+  s3-credentials:
+    type: aws_auth
+    access_key_id: admin
+    secret_access_key: key

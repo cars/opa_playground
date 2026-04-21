@@ -1,9 +1,0 @@
-kind: Source
-apiVersion: policy.openpolicyagent.org/v1
-metadata:
-  name: svc-billing
-spec:
-  path: policies/services/billing
-  type: filesystem
-  owners:
-    - team: billing
